@@ -1,0 +1,192 @@
+// schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql" // ou "mysql" selon votre base de données
+  url      = env("DATABASE_URL")
+}
+
+model Eleve {
+  id          Int          @id @default(autoincrement())
+  nom         String
+  prenom      String
+  email       String       @unique
+  telephone   String?
+  dateNaissance DateTime?
+  classe      String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  
+  // Relations
+  transactions Transaction[]
+  participations ParticipationEvenement[]
+  inscriptions InscriptionActivite[]
+  
+  @@map("eleves")
+}
+
+model Transaction {
+  id          Int          @id @default(autoincrement())
+  montant     Float
+  type        TypeTransaction // PAIEMENT, REMBOURSEMENT, etc.
+  statut      StatutTransaction
+  date        DateTime     @default(now())
+  description String?
+  
+  // Relations
+  eleveId     Int
+  eleve       Eleve        @relation(fields: [eleveId], references: [id])
+  projetId    Int?
+  projet      Projet?      @relation(fields: [projetId], references: [id])
+  
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  
+  @@map("transactions")
+}
+
+model Projet {
+  id          Int          @id @default(autoincrement())
+  nom         String
+  description String?
+  budget      Float?
+  dateDebut   DateTime?
+  dateFin     DateTime?
+  statut      StatutProjet
+  
+  // Relations
+  transactions Transaction[]
+  
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  
+  @@map("projets")
+}
+
+model Evenement {
+  id          Int          @id @default(autoincrement())
+  titre       String
+  description String?
+  dateDebut   DateTime
+  dateFin     DateTime
+  lieu        String?
+  prix        Float?
+  capacite    Int?
+  
+  // Relations
+  participations ParticipationEvenement[]
+  programmes    Programme[]
+  
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  
+  @@map("evenements")
+}
+
+model ParticipationEvenement {
+  id          Int          @id @default(autoincrement())
+  statut      StatutParticipation
+  
+  // Relations
+  eleveId     Int
+  eleve       Eleve        @relation(fields: [eleveId], references: [id])
+  evenementId Int
+  evenement   Evenement    @relation(fields: [evenementId], references: [id])
+  
+  createdAt   DateTime     @default(now())
+  
+  @@unique([eleveId, evenementId])
+  @@map("participations_evenements")
+}
+
+model Activite {
+  id          Int          @id @default(autoincrement())
+  nom         String
+  description String?
+  type        String?
+  niveau      String?
+  
+  // Relations
+  inscriptions InscriptionActivite[]
+  programmes   Programme[]
+  
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  
+  @@map("activites")
+}
+
+model InscriptionActivite {
+  id          Int          @id @default(autoincrement())
+  dateInscription DateTime @default(now())
+  statut      StatutInscription
+  
+  // Relations
+  eleveId     Int
+  eleve       Eleve        @relation(fields: [eleveId], references: [id])
+  activiteId  Int
+  activite    Activite     @relation(fields: [activiteId], references: [id])
+  
+  createdAt   DateTime     @default(now())
+  
+  @@unique([eleveId, activiteId])
+  @@map("inscriptions_activites")
+}
+
+model Programme {
+  id          Int          @id @default(autoincrement())
+  jour        String
+  heureDebut  DateTime
+  heureFin    DateTime
+  salle       String?
+  
+  // Relations
+  activiteId  Int
+  activite    Activite     @relation(fields: [activiteId], references: [id])
+  evenementId Int?
+  evenement   Evenement?   @relation(fields: [evenementId], references: [id])
+  
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  
+  @@map("programmes")
+}
+
+// Enums
+enum TypeTransaction {
+  PAIEMENT
+  REMBOURSEMENT
+  DON
+  FRAIS
+}
+
+enum StatutTransaction {
+  EN_ATTENTE
+  VALIDEE
+  ANNULEE
+  REFUSEE
+}
+
+enum StatutProjet {
+  PLANIFIE
+  EN_COURS
+  TERMINE
+  ANNULE
+}
+
+enum StatutParticipation {
+  INSCRIT
+  PRESENT
+  ABSENT
+  ANNULE
+}
+
+enum StatutInscription {
+  EN_ATTENTE
+  VALIDEE
+  REFUSEE
+  ANNULEE
+}
